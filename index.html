@@ -103,6 +103,7 @@ const show=i=>{
   else if(i==='fin'){ $('fin').hidden=false; }
   else if(i==='meet'||i==='candle'||i==='letter'||i==='hold'||i==='puzzle'||i==='video'||i==='hearts'||i==='songs'||i==='bye'){ const el=pageMap[i]; if(el)el.hidden=false; }
   if(i!=="video")$("vid").pause();
+  if(i==="video")$("vid").play().catch(()=>{});else $("vid").pause();
   scrollTo(0,0);
 };
 // Preview mode: bypass the date countdown and open the first card immediately.
@@ -121,7 +122,25 @@ $("gift").onclick=()=>{show("d");party()};
 $("flame").onclick=()=>{$("flame").className="off";$("hint").textContent="Ameen. Aap ki har dua qubool ho";party();if(typeof candleNext!=="undefined")candleNext.disabled=false};
 const vid=$("vid");
 const bgm=$("bgm");let over=false;
-const bg=on=>{on&&!over?bgm.play().catch(()=>{}):bgm.pause()};
+bgm.loop=true; bgm.volume=.42; bgm.preload="auto";
+vid.playsInline=true; vid.setAttribute("playsinline",""); vid.setAttribute("webkit-playsinline","");
+vid.controls=true; vid.preload="auto";
+// Keep the embedded media as Blob URLs for reliable playback on mobile browsers.
+for(const el of [vid,bgm]){try{const [m,d]=el.getAttribute("src").split(",");el.src=URL.createObjectURL(new Blob([Uint8Array.from(atob(d),c=>c.charCodeAt(0))],{type:m.slice(5,-7)}));el.load()}catch(e){}}
+const soundBtn=document.createElement("button");
+soundBtn.id="soundToggle"; soundBtn.type="button"; soundBtn.textContent="♫ Birthday tune";
+soundBtn.setAttribute("aria-label","Birthday background music play or pause");
+document.body.appendChild(soundBtn);
+const updateSound=()=>{soundBtn.textContent=bgm.paused?"♫ Birthday tune":"♫ Tune playing";};
+const startMusic=()=>{if(over)return;bgm.muted=false;bgm.volume=.42;bgm.play().then(updateSound).catch(()=>{soundBtn.textContent="♫ Tap to play tune";});};
+soundBtn.onclick=()=>{if(bgm.paused)startMusic();else{bgm.pause();updateSound();}};
+bgm.addEventListener("play",updateSound); bgm.addEventListener("pause",updateSound);
+const musicHint=document.createElement("p");
+musicHint.textContent="Background birthday tune ke liye button dabayein";
+document.querySelector("#a").appendChild(musicHint);
+const fix=(el,label)=>{const b=document.createElement("button"),n=document.createElement("p");b.textContent=label;b.onclick=()=>{el.muted=false;el.volume=1;el.play().then(()=>n.textContent="Video chal rahi hai.").catch(e=>n.textContent="Play nahi hua: "+e.name+" — dobara button dabayein.")};return[b,n]};
+vid.after(...fix(vid,"▶ Video chalayein"));
+const bg=on=>{if(on&&!over)startMusic();else{bgm.pause();updateSound();}};
 vid.onplay=()=>bg(false);vid.onpause=vid.onended=()=>bg(true);
 document.querySelectorAll("#notes button").forEach(n=>n.onclick=()=>{n.disabled=true;n.style.opacity=.35;if(!document.querySelector("#notes button:not(:disabled)")){$("song").hidden=false;$("nh").textContent="Ye gaana aap ke liye";party();if(typeof songsNext!=="undefined")songsNext.disabled=false}});
 let step=0;
@@ -182,5 +201,8 @@ const songsNext=addNext(pageMap.songs,'Aakhri surprise ❤','bye',false);
 // Disable page scrolling: only the currently active card can be seen.
 document.documentElement.style.overflow='hidden'; document.body.style.overflow='hidden';
 const oldShow=show;
-</script><style>html,body{height:100%;overflow:hidden}main{height:100dvh;min-height:100dvh;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:18px 16px}main>.s,main>div:not(#welcome){width:100%;max-height:calc(100dvh - 36px);overflow:auto;margin:0;padding:52px 20px 28px}.stage-next{margin-top:22px;min-width:190px;font-size:18px}.stage-next:disabled{opacity:.35;cursor:not-allowed}#welcome{overflow:auto}</style>
+</script><style>html,body{height:100%;overflow:hidden}main{height:100dvh;min-height:100dvh;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:18px 16px}main>.s,main>div:not(#welcome){width:100%;max-height:calc(100dvh - 36px);overflow:auto;margin:0;padding:52px 20px 28px}.stage-next{margin-top:22px;min-width:190px;font-size:18px}.stage-next:disabled{opacity:.35;cursor:not-allowed}#welcome{overflow:auto}
+#soundToggle{position:fixed;z-index:20;top:calc(env(safe-area-inset-top,0px) + 10px);right:10px;margin:0;padding:8px 13px;font:600 14px/1.2 Georgia,serif;border:1px solid #d4a15a;border-radius:24px;background:linear-gradient(120deg,#e0447c,#b0124f);color:#fff;box-shadow:0 4px 14px #c2185b40}
+#vid{display:block;max-height:58dvh;object-fit:contain;background:#160711}
+</style>
 </body></html>
